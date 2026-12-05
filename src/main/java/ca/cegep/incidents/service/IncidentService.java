@@ -30,8 +30,7 @@ public class IncidentService {
     }
 
     // NOTE (bogue connu, à corriger) : posteId n'est jamais validé ici contre PosteRepository.
-    // Un incident peut donc être créé avec un posteId qui ne correspond à aucun poste existant.
-    // fait
+    // Un incident peut donc être créé avec un posteId qui ne correspond à aucun poste existant.>
     public Incident creer(IncidentDto incidentDto) {
 
         if (incidentDto.description() == null || incidentDto.description().isBlank()) {
@@ -50,6 +49,9 @@ public class IncidentService {
 
     public Incident modifier(Long id, IncidentDto incidentDto) {
         Incident incident = trouver(id);
+        if (incident.getStatut() == Statut.FERME) {
+                    throw new IllegalStateException("Un incident fermé ne peut pas être modifié");
+        }
         if (incidentDto.description() == null || incidentDto.description().isBlank()) {
             throw new IllegalArgumentException("La description est obligatoire");
         }
@@ -59,10 +61,12 @@ public class IncidentService {
         if (incidentDto.posteId() == null) {
             throw new IllegalArgumentException("Le posteId est obligatoire");
         }
+        
         incident.setDescription(incidentDto.description());
         incident.setPriorite(incidentDto.priorite());
         incident.setPosteId(incidentDto.posteId());
         incident.setTechnicienAssigne(incidentDto.technicienAssigne());
+        
         return repository.save(incident);
     }
 
@@ -73,9 +77,13 @@ public class IncidentService {
 
     // NOTE (bogue connu, à corriger) : aucune vérification n'empêche de changer le statut d'un
     // incident déjà FERME. Un incident fermé devrait rester immuable.
-    // fait
     public Incident changerStatut(Long id, StatutDto statutDto) {
         Incident incident = trouver(id);
+
+        if (!incident.getStatut().peutPasserA(statutDto.nouveauStatut())) {
+            throw new IllegalStateException("Un incident fermé ne peut pas avoir son statut modifié");
+        }
+
         incident.setStatut(statutDto.nouveauStatut());
         return repository.save(incident);
     }
@@ -109,12 +117,6 @@ public class IncidentService {
 
         if (incident.getStatut() == Statut.OUVERT) {
             incident.setStatut(Statut.ASSIGNE);
-        } else if (incident.getStatut() == Statut.ASSIGNE) {
-            incident.setStatut(Statut.ASSIGNE);
-        } else if (incident.getStatut() == Statut.EN_COURS) {
-            incident.setStatut(Statut.EN_COURS);
-        } else {
-            incident.setStatut(Statut.ASSIGNE);
         }
 
         System.out.println("Technicien " + incident.getTechnicienAssigne()
@@ -122,7 +124,7 @@ public class IncidentService {
 
         return repository.save(incident);
     }
-
+    
     /**
      * Délai cible de résolution en heures.
      * Réusinage (smells « Magic Numbers » et chaîne de conditions sur une String) : les facteurs et
