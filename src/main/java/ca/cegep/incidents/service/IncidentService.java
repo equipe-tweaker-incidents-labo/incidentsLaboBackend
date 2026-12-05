@@ -30,7 +30,7 @@ public class IncidentService {
     }
 
     // NOTE (bogue connu, à corriger) : posteId n'est jamais validé ici contre PosteRepository.
-    // Un incident peut donc être créé avec un posteId qui ne correspond à aucun poste existant.>
+    // Un incident peut donc être créé avec un posteId qui ne correspond à aucun poste existant.
     public Incident creer(IncidentDto incidentDto) {
 
         if (incidentDto.description() == null || incidentDto.description().isBlank()) {
@@ -47,6 +47,7 @@ public class IncidentService {
         return repository.save(incident);
     }
 
+    //bogue corriger
     public Incident modifier(Long id, IncidentDto incidentDto) {
         Incident incident = trouver(id);
         if (incident.getStatut() == Statut.FERME) {
@@ -77,6 +78,7 @@ public class IncidentService {
 
     // NOTE (bogue connu, à corriger) : aucune vérification n'empêche de changer le statut d'un
     // incident déjà FERME. Un incident fermé devrait rester immuable.
+    //bogue corriger
     public Incident changerStatut(Long id, StatutDto statutDto) {
         Incident incident = trouver(id);
 
@@ -94,6 +96,7 @@ public class IncidentService {
      * mise en forme du nom, journalisation et transition de statut, au lieu de déléguer
      * chacune de ces responsabilités à une méthode dédiée.
      */
+    //bogue corriger
     public Incident assignerTechnicien(Long id, TechnicienDto technicienDto) {
         Incident incident = trouver(id);
 
