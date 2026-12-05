@@ -6,6 +6,7 @@ import ca.cegep.incidents.model.Statut;
 import ca.cegep.incidents.service.IncidentService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import ca.cegep.incidents.dto.*;
 
 import java.util.List;
 import java.util.Map;
@@ -33,31 +34,23 @@ public class IncidentController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Incident creer(@RequestBody Map<String, Object> corps) {
-        String description = (String) corps.get("description");
-        Priorite priorite = enPriorite(corps.get("priorite"));
-        Long posteId = Long.valueOf(corps.get("posteId").toString());
-        String technicienAssigne = (String) corps.get("technicienAssigne");
-        return service.creer(description, priorite, posteId, technicienAssigne);
+    public Incident creer(@RequestBody IncidentDto incidentDto) {
+        return service.creer(incidentDto);
     }
 
     @PutMapping("/{id}")
-    public Incident modifier(@PathVariable Long id, @RequestBody Map<String, Object> corps) {
-        String description = (String) corps.get("description");
-        Priorite priorite = enPriorite(corps.get("priorite"));
-        Long posteId = Long.valueOf(corps.get("posteId").toString());
-        String technicienAssigne = (String) corps.get("technicienAssigne");
-        return service.modifier(id, description, priorite, posteId, technicienAssigne);
+    public Incident modifier(@PathVariable Long id, @RequestBody IncidentDto incidentDto) {
+        return service.modifier(id, incidentDto);
     }
 
     @PatchMapping("/{id}/statut")
-    public Incident changerStatut(@PathVariable Long id, @RequestBody Map<String, String> corps) {
-        return service.changerStatut(id, enStatut(corps.get("statut")));
+    public Incident changerStatut(@PathVariable Long id, @RequestBody StatutDto statutDto) {
+        return service.changerStatut(id, statutDto);
     }
 
     @PatchMapping("/{id}/assigner")
-    public Incident assignerTechnicien(@PathVariable Long id, @RequestBody Map<String, String> corps) {
-        return service.assignerTechnicien(id, corps.get("technicien"));
+    public Incident assignerTechnicien(@PathVariable Long id, @RequestBody TechnicienDto technicienDto) {
+        return service.assignerTechnicien(id, technicienDto);
     }
 
     @DeleteMapping("/{id}")

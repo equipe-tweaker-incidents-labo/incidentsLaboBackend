@@ -4,6 +4,7 @@ import ca.cegep.incidents.exception.RessourceIntrouvableException;
 import ca.cegep.incidents.model.Local;
 import ca.cegep.incidents.repository.LocalRepository;
 import org.springframework.stereotype.Service;
+import ca.cegep.incidents.dto.*;
 
 import java.util.List;
 
@@ -25,7 +26,9 @@ public class LocalService {
         return repository.findById(id).orElseThrow(() -> new RessourceIntrouvableException("Local", id));
     }
 
-    public Local creer(String nom, String batiment) {
+    public Local creer(LocalDto localDto) {
+        String nom = localDto.nom();
+        String batiment = localDto.batiment();
         if (nom == null || nom.isBlank()) {
             throw new IllegalArgumentException("Le nom du local est obligatoire");
         }
@@ -33,8 +36,10 @@ public class LocalService {
         return repository.save(local);
     }
 
-    public Local modifier(Long id, String nom, String batiment) {
+    public Local modifier(Long id, LocalDto localDto) {
         Local local = trouver(id);
+        String nom = localDto.nom();
+        String batiment = localDto.batiment();
         if (nom == null || nom.isBlank()) {
             throw new IllegalArgumentException("Le nom du local est obligatoire");
         }
