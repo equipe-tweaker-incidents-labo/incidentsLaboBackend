@@ -1,0 +1,85 @@
+# Pipeline du backend : build + tests + couverture → SonarCloud
+#
+# Déclencheurs :
+#   - pull_request vers develop/main : build + tests + Sonar (vérification obligatoire avant fusion)
+#   - push sur develop/main          : idem + image Docker publiée (tags « develop » / « main » + sha)
+#   - push d'un tag vX.Y.Z           : idem + image vX.Y.Z / X.Y.Z / latest + Release GitHub
+#
+# Secrets/variables à configurer (Settings → Secrets and variables → Actions) :
+#   - secret   SONAR_TOKEN          : jeton SonarCloud (si absent, l'étape Sonar est sautée)
+#   - variable SONAR_ORGANIZATION   : clé de l'organisation SonarCloud
+#   - variable SONAR_PROJECT_KEY    : clé du projet SonarCloud (ex. equipe-07_incidents-labo-backend)
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+    tags: ['v*.*.*']
+  pull_request:
+    branches: [main, develop]
+
+# Annule l'exécution précédente sur la même branche : économise les minutes GitHub Actions.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    name: Build, tests et analyse
+    runs-on: ubuntu-latest
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # historique complet : requis par SonarCloud
+
+      - name: Installer Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven # cache ~/.m2 : builds plus rapides, moins de minutes consommées
+
+      - name: Rendre le Maven Wrapper exécutable
+        run: chmod +x mvnw # le bit exécutable se perd souvent quand on commit depuis Windows
+
+      - name: Vérifier que la version du pom correspond au tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          VERSION_POM=$(./mvnw -B -q help:evaluate -Dexpression=project.version -DforceStdout)
+          if [ "v$VERSION_POM" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Le pom.xml est en $VERSION_POM mais le tag est $GITHUB_REF_NAME"
+            exit 1
+          fi
+
+      - name: Build, tests et couverture (JaCoCo)
+        run: ./mvnw -B verify
+
+      - name: Résumé de la couverture
+        if: always()
+        run: |
+          CSV=target/site/jacoco/jacoco.csv
+          if [ -f "$CSV" ]; then
+            awk -F, 'NR>1 { manquees += $8; couvertes += $9 } END {
+              printf "### Couverture des lignes (JaCoCo) : %.1f %%\n", 100 * couvertes / (couvertes + manquees) }' \
+              "$CSV" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Publier le rapport JaCoCo
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-jacoco
+          path: target/site/jacoco/
+          retention-days: 7
+
+      - name: Analyse SonarCloud
+        if: env.SONAR_TOKEN != ''
+        run: >
+          ./mvnw -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+          -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
+          -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
