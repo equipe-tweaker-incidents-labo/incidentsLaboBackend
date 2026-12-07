@@ -1,7 +1,7 @@
 package ca.cegep.incidents.model;
 
 /** MODÈLE (le « M » de MVC) : un local (classe/labo) du Département, ex. S-021. */
-public class Local {
+public class Local implements Identifiable {
 
     private Long id;
     private String nom;
