@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Predicate;
 
 /**
  * Stockage en mémoire générique (perdu à l'arrêt de l'application).
@@ -41,5 +42,10 @@ public abstract class RepositoryEnMemoire<T extends Identifiable> {
 
     public synchronized void deleteById(Long id) {
         elements.remove(id);
+    }
+
+    /** Éléments qui satisfont le critère, dans l'ordre d'insertion. */
+    protected synchronized List<T> filtrer(Predicate<T> critere) {
+        return elements.values().stream().filter(critere).toList();
     }
 }
