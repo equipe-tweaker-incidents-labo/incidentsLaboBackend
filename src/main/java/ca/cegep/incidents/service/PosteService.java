@@ -6,6 +6,7 @@ import ca.cegep.incidents.model.Poste;
 import ca.cegep.incidents.repository.LocalRepository;
 import ca.cegep.incidents.repository.PosteRepository;
 import org.springframework.stereotype.Service;
+import ca.cegep.incidents.dto.*;
 
 import java.util.List;
 
@@ -25,27 +26,28 @@ public class PosteService {
         return repository.findAll();
     }
 
-    public List<Poste> listerParLocal(Long localId) {
-        localRepository.findById(localId).orElseThrow(() -> new RessourceIntrouvableException("Local", localId));
-        return repository.findByLocalId(localId);
+    public List<Poste> listerParLocal(PosteDto posteDto) {
+        localRepository.findById(posteDto.localId()).orElseThrow(() -> new RessourceIntrouvableException("Local", posteDto.localId()));
+        return repository.findByLocalId(posteDto.localId());
     }
 
     public Poste trouver(Long id) {
         return repository.findById(id).orElseThrow(() -> new RessourceIntrouvableException("Poste", id));
     }
+    
 
-    public Poste creer(String numero, EtatPoste etat, Long localId) {
-        if (numero == null || numero.isBlank()) {
+    public Poste creer(PosteDto posteDto) {
+        if (posteDto.numero() == null || posteDto.numero().isBlank()) {
             throw new IllegalArgumentException("Le numéro du poste est obligatoire");
         }
-        localRepository.findById(localId).orElseThrow(() -> new RessourceIntrouvableException("Local", localId));
-        Poste poste = new Poste(null, numero, etat, localId);
+        localRepository.findById(posteDto.localId()).orElseThrow(() -> new RessourceIntrouvableException("Local", posteDto.localId()));
+        Poste poste = new Poste(null, posteDto.numero(), posteDto.etat(), posteDto.localId());
         return repository.save(poste);
     }
 
-    public Poste changerEtat(Long id, EtatPoste nouvelEtat) {
+    public Poste changerEtat(Long id, PosteDto posteDto) {
         Poste poste = trouver(id);
-        poste.setEtat(nouvelEtat);
+        poste.setEtat(posteDto.etat());
         return repository.save(poste);
     }
 

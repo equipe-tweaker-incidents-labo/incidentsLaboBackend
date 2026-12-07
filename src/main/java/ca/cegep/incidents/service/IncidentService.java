@@ -1,5 +1,6 @@
 package ca.cegep.incidents.service;
 
+import ca.cegep.incidents.dto.*;
 import ca.cegep.incidents.exception.RessourceIntrouvableException;
 import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.model.Priorite;
@@ -30,36 +31,38 @@ public class IncidentService {
 
     // NOTE (bogue connu, à corriger) : posteId n'est jamais validé ici contre PosteRepository.
     // Un incident peut donc être créé avec un posteId qui ne correspond à aucun poste existant.
-    public Incident creer(String description, Priorite priorite, Long posteId, String technicienAssigne) {
-        if (description == null || description.isBlank()) {
+    // fait
+    public Incident creer(IncidentDto incidentDto) {
+
+        if (incidentDto.description() == null || incidentDto.description().isBlank()) {
             throw new IllegalArgumentException("La description est obligatoire");
         }
-        if (priorite == null) {
+        if (incidentDto.priorite() == null) {
             throw new IllegalArgumentException("La priorité est obligatoire");
         }
-        if (posteId == null) {
+        if (incidentDto.posteId() == null) {
             throw new IllegalArgumentException("Le posteId est obligatoire");
         }
-        Incident incident = new Incident(null, description, priorite, Statut.OUVERT, posteId,
-                LocalDateTime.now(), technicienAssigne);
+        Incident incident = new Incident(null, incidentDto.description(), incidentDto.priorite(), Statut.OUVERT, incidentDto.posteId(),
+                LocalDateTime.now(), incidentDto.technicienAssigne());
         return repository.save(incident);
     }
 
-    public Incident modifier(Long id, String description, Priorite priorite, Long posteId, String technicienAssigne) {
+    public Incident modifier(Long id, IncidentDto incidentDto) {
         Incident incident = trouver(id);
-        if (description == null || description.isBlank()) {
+        if (incidentDto.description() == null || incidentDto.description().isBlank()) {
             throw new IllegalArgumentException("La description est obligatoire");
         }
-        if (priorite == null) {
+        if (incidentDto.priorite() == null) {
             throw new IllegalArgumentException("La priorité est obligatoire");
         }
-        if (posteId == null) {
+        if (incidentDto.posteId() == null) {
             throw new IllegalArgumentException("Le posteId est obligatoire");
         }
-        incident.setDescription(description);
-        incident.setPriorite(priorite);
-        incident.setPosteId(posteId);
-        incident.setTechnicienAssigne(technicienAssigne);
+        incident.setDescription(incidentDto.description());
+        incident.setPriorite(incidentDto.priorite());
+        incident.setPosteId(incidentDto.posteId());
+        incident.setTechnicienAssigne(incidentDto.technicienAssigne());
         return repository.save(incident);
     }
 
@@ -70,9 +73,10 @@ public class IncidentService {
 
     // NOTE (bogue connu, à corriger) : aucune vérification n'empêche de changer le statut d'un
     // incident déjà FERME. Un incident fermé devrait rester immuable.
-    public Incident changerStatut(Long id, Statut nouveauStatut) {
+    // fait
+    public Incident changerStatut(Long id, StatutDto statutDto) {
         Incident incident = trouver(id);
-        incident.setStatut(nouveauStatut);
+        incident.setStatut(statutDto.nouveauStatut());
         return repository.save(incident);
     }
 
@@ -82,9 +86,10 @@ public class IncidentService {
      * mise en forme du nom, journalisation et transition de statut, au lieu de déléguer
      * chacune de ces responsabilités à une méthode dédiée.
      */
-    public Incident assignerTechnicien(Long id, String technicien) {
+    public Incident assignerTechnicien(Long id, TechnicienDto technicienDto) {
         Incident incident = trouver(id);
 
+        String technicien = technicienDto.technicien(); 
         if (technicien == null || technicien.isBlank()) {
             throw new IllegalArgumentException("Le nom du technicien est obligatoire");
         }

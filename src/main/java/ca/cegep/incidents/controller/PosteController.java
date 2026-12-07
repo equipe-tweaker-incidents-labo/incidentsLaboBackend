@@ -1,13 +1,12 @@
 package ca.cegep.incidents.controller;
 
-import ca.cegep.incidents.model.EtatPoste;
+import ca.cegep.incidents.dto.PosteDto;
 import ca.cegep.incidents.model.Poste;
 import ca.cegep.incidents.service.PosteService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 
 /** CONTRÔLEUR REST : gestion des postes informatiques. */
 @RestController
@@ -23,7 +22,7 @@ public class PosteController {
     @GetMapping
     public List<Poste> lister(@RequestParam(required = false) Long localId) {
         if (localId != null) {
-            return service.listerParLocal(localId);
+            return service.listerParLocal(new PosteDto(null, localId, null));
         }
         return service.lister();
     }
@@ -35,20 +34,13 @@ public class PosteController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Poste creer(@RequestBody Map<String, Object> corps) {
-        String numero = (String) corps.get("numero");
-        EtatPoste etat = EtatPoste.valueOf(corps.getOrDefault("etat", "FONCTIONNEL").toString());
-        Long localId = Long.valueOf(corps.get("localId").toString());
-        return service.creer(numero, etat, localId);
+    public Poste creer(@RequestBody PosteDto posteDto) {
+        return service.creer(posteDto);
     }
 
     @PatchMapping("/{id}/etat")
-    public Poste changerEtat(@PathVariable Long id, @RequestBody Map<String, String> corps) {
-        String etat = corps.get("etat");
-        if (etat == null) {
-            throw new IllegalArgumentException("L'état est obligatoire");
-        }
-        return service.changerEtat(id, EtatPoste.valueOf(etat));
+    public Poste changerEtat(@PathVariable Long id, @RequestBody PosteDto posteDto) {
+        return service.changerEtat(id, posteDto);
     }
 
     @DeleteMapping("/{id}")
