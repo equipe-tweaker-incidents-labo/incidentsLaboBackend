@@ -4,7 +4,7 @@ import java.time.LocalDateTime;
 import java.util.Set;
 
 /** MODÈLE : un incident signalé par un étudiant sur un {@link Poste} d'un local. */
-public class Incident {
+public class Incident implements Identifiable {
 
     private Long id;
     private String description;
