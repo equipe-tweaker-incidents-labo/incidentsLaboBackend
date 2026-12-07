@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
  * Accès aux données : les incidents sont gardés en mémoire (perdus à l'arrêt de l'application).
@@ -38,6 +39,12 @@ public class IncidentRepository {
 
     public Optional<Incident> findById(Long id) {
         return Optional.ofNullable(incidents.get(id));
+    }
+
+    public List<Incident> findByPosteId(Long posteId) {
+    return incidents.values().stream()
+            .filter(incident -> incident.getPosteId().equals(posteId))
+            .collect(Collectors.toList());
     }
 
     public Incident save(Incident incident) {

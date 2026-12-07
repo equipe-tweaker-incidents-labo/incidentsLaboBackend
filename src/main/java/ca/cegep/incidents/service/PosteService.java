@@ -1,7 +1,7 @@
 package ca.cegep.incidents.service;
 
 import ca.cegep.incidents.exception.RessourceIntrouvableException;
-import ca.cegep.incidents.model.EtatPoste;
+import ca.cegep.incidents.repository.IncidentRepository;
 import ca.cegep.incidents.model.Poste;
 import ca.cegep.incidents.repository.LocalRepository;
 import ca.cegep.incidents.repository.PosteRepository;
@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import ca.cegep.incidents.dto.*;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 /** Logique métier des postes informatiques. */
 @Service
@@ -16,10 +17,12 @@ public class PosteService {
 
     private final PosteRepository repository;
     private final LocalRepository localRepository;
+    private final IncidentRepository incidentRepository;
 
-    public PosteService(PosteRepository repository, LocalRepository localRepository) {
+    public PosteService(PosteRepository repository, LocalRepository localRepository, IncidentRepository incidentRepository) {
         this.repository = repository;
         this.localRepository = localRepository;
+        this.incidentRepository = incidentRepository;
     }
 
     public List<Poste> lister() {
@@ -53,6 +56,9 @@ public class PosteService {
 
     public void supprimer(Long id) {
         trouver(id);
+        if (!incidentRepository.findByPosteId(id).isEmpty()) {
+            throw new IllegalArgumentException("Impossible de supprimer le poste car il contient des incidents");
+        }
         repository.deleteById(id);
     }
 }
