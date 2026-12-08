@@ -12,8 +12,8 @@ public class NomTechnicienTest {
             "william/William",
             "ALEX/Alex",
             "   angel     /Angel",
-            "je tweak rn/Je Tweak Rn",
-            "Bientot-fini youpi/Bientot-fini Youpi",
+            "alexandre  TANGUAY/Alexandre Tanguay",
+            "JEAN-LUC TROT/Jean-luc Trot",
     })
 
     void formateLeNom(String brut, String attendu) {
