@@ -1,14 +1,12 @@
 package ca.cegep.incidents.controller;
 
 import ca.cegep.incidents.dto.PosteDto;
-import ca.cegep.incidents.model.EtatPoste;
 import ca.cegep.incidents.model.Poste;
 import ca.cegep.incidents.service.PosteService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 
 /** CONTRÔLEUR REST : gestion des postes informatiques. */
 @RestController

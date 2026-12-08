@@ -1,7 +1,7 @@
 package ca.cegep.incidents.model;
 
 /** MODÈLE : un poste informatique (ordinateur) situé dans un {@link Local}. */
-public class Poste {
+public class Poste implements Identifiable {
 
     private Long id;
     private String numero;
