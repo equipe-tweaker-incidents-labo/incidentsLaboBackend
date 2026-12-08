@@ -135,8 +135,7 @@ class IncidentServiceTest {
     }
     @Test
     void assignerTechnicien_incidentOuvert_formateLeNomEtPasseAAssigne() {
-    Incident incident = new Incident(3L, "Écran noir", Priorite.HAUTE, Statut.OUVERT, 9L,
-            LocalDateTime.now(), null);
+    Incident incident = new Incident(3L, "Écran noir", Priorite.HAUTE, Statut.OUVERT, 9L, LocalDateTime.now(), null);
     when(repository.findById(3L)).thenReturn(Optional.of(incident));
     when(repository.save(any(Incident.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -145,6 +144,16 @@ class IncidentServiceTest {
     assertEquals("Alexandre Tanguay", result.getTechnicienAssigne());
     assertEquals(Statut.ASSIGNE, result.getStatut());
     verify(repository).save(incident);
-}
+    }
+
+    @Test
+    void assignerTechnicien_nomVide_lanceIllegalArgumentEtNeSauvegardePas() {
+    Incident incident = new Incident(5L, "Souris", Priorite.BASSE, Statut.OUVERT, 9L, LocalDateTime.now(), null);
+    when(repository.findById(5L)).thenReturn(Optional.of(incident));
+
+    assertThrows(IllegalArgumentException.class, () -> service.assignerTechnicien(5L, new TechnicienDto("   ")));
+
+    verify(repository, never()).save(any());
+    }
 
 }
