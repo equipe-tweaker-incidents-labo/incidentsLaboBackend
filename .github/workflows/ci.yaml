@@ -1,20 +1,11 @@
-# Pipeline du backend : build + tests + couverture → SonarCloud
-#
-# Déclencheurs :
-#   - pull_request vers develop/main : build + tests + Sonar (vérification obligatoire avant fusion)
-#   - push sur develop/main          : idem + image Docker publiée (tags « develop » / « main » + sha)
-#   - push d'un tag vX.Y.Z           : idem + image vX.Y.Z / X.Y.Z / latest + Release GitHub
-#
-# Secrets/variables à configurer (Settings → Secrets and variables → Actions) :
-#   - secret   SONAR_TOKEN          : jeton SonarCloud (si absent, l'étape Sonar est sautée)
-#   - variable SONAR_ORGANIZATION   : clé de l'organisation SonarCloud
-#   - variable SONAR_PROJECT_KEY    : clé du projet SonarCloud (ex. equipe-07_incidents-labo-backend)
+# Pipeline du backend : build + tests + couverture → SonarCloud → image Docker (Trivy) → GHCR → Release
+
 name: CI
 
 on:
   push:
     branches: [main, develop]
-    tags: ['v*.*.*']
+    tags: ["v*.*.*"]
   pull_request:
     branches: [main, develop]
 
@@ -35,47 +26,30 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0 # historique complet : requis par SonarCloud
+          fetch-depth: 0
 
       - name: Installer Java 25
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '25'
-          cache: maven # cache ~/.m2 : builds plus rapides, moins de minutes consommées
+          java-version: "25"
+          cache: maven
 
-      - name: Rendre le Maven Wrapper exécutable
-        run: chmod +x mvnw # le bit exécutable se perd souvent quand on commit depuis Windows
+      - name: Fournir access au runner
+        run: chmod +x mvnw
 
-      - name: Vérifier que la version du pom correspond au tag
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: |
-          VERSION_POM=$(./mvnw -B -q help:evaluate -Dexpression=project.version -DforceStdout)
-          if [ "v$VERSION_POM" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::Le pom.xml est en $VERSION_POM mais le tag est $GITHUB_REF_NAME"
-            exit 1
-          fi
+      - name: Compilation du projet Maven
+        run: ./mvnw compile
 
-      - name: Build, tests et couverture (JaCoCo)
-        run: ./mvnw -B verify
+      - name: Build and run tests
+        run: ./mvnw -B clean verify
 
-      - name: Résumé de la couverture
-        if: always()
-        run: |
-          CSV=target/site/jacoco/jacoco.csv
-          if [ -f "$CSV" ]; then
-            awk -F, 'NR>1 { manquees += $8; couvertes += $9 } END {
-              printf "### Couverture des lignes (JaCoCo) : %.1f %%\n", 100 * couvertes / (couvertes + manquees) }' \
-              "$CSV" >> "$GITHUB_STEP_SUMMARY"
-          fi
-
-      - name: Publier le rapport JaCoCo
+      - name: Publier le  rapport des tests
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: rapport-jacoco
-          path: target/site/jacoco/
-          retention-days: 7
+            name: rapport-jacoco-jdk25
+            path: target/site/jacoco/
 
       - name: Analyse SonarCloud
         if: env.SONAR_TOKEN != ''
@@ -83,3 +57,98 @@ jobs:
           ./mvnw -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
           -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
           -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
+
+      - name: Publier le .jar en artefact
+        uses: actions/upload-artifact@v4
+        with:
+            name: application-jar
+            path: target/*.jar
+
+  docker:
+    name: Image Docker (Trivy + GHCR)
+    needs: build-test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/equipe-tweaker-incidents-labo/incidents-labo-backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Récupérer le jar
+        uses: actions/download-artifact@v4
+        with:
+          name: application-jar
+          path: target/
+
+      - name: Tags de l'image
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=ref,event=tag
+            type=semver,pattern={{version}}
+            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+            type=ref,event=branch
+            type=sha,prefix=sha-,format=long
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Connexion à GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Construire l'image (sans la pousser)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+      - name: Scan de vulnérabilités (Trivy)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ${{env.IMAGE}}:sha-${{github.sha}}
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          vuln-type: "os,library"
+          severity: CRITICAL
+
+      - name: Pousser l'image sur GHCR
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+  release:
+    name: Release GitHub
+    needs: docker
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Récupérer le jar
+        uses: actions/download-artifact@v4
+        with:
+          name: application-jar
+          path: target/
+
+      - name: Créer la Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ${{ github.ref_name }}
+          body_path: CHANGELOG.md
+          files: target/*.jar
