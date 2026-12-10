@@ -4,12 +4,8 @@ import ca.cegep.incidents.model.EtatPoste;
 import ca.cegep.incidents.model.Poste;
 import org.springframework.stereotype.Repository;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.stream.Collectors;
+
 
 /** Accès aux données : les postes sont gardés en mémoire (perdus à l'arrêt de l'application). */
 @Repository

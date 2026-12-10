@@ -6,11 +6,8 @@ import ca.cegep.incidents.model.Statut;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+
 
 /**
  * Accès aux données : les incidents sont gardés en mémoire (perdus à l'arrêt de l'application).

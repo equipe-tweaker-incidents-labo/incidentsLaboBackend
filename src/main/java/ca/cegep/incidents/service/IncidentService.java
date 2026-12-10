@@ -8,8 +8,11 @@ import ca.cegep.incidents.model.Statut;
 import ca.cegep.incidents.repository.IncidentRepository;
 import ca.cegep.incidents.repository.PosteRepository;
 
+
 import org.springframework.stereotype.Service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -17,6 +20,8 @@ import java.util.List;
 @Service
 public class IncidentService {
 
+
+    private static final Logger LOG = LoggerFactory.getLogger(IncidentService.class);
     private final IncidentRepository repository;
     private final PosteRepository posteRepository;
 
@@ -88,32 +93,20 @@ public class IncidentService {
     public Incident assignerTechnicien(Long id, TechnicienDto technicienDto) {
         Incident incident = trouver(id);
 
-        String technicien = technicienDto.technicien();
-        if (technicien == null || technicien.isBlank()) {
-            throw new IllegalArgumentException("Le nom du technicien est obligatoire");
-        }
+        // normalisation du nom du technicien (ex. « jean-luc  TREMBLAY » → « Jean-Luc Tremblay »)
+        incident.setTechnicienAssigne(NomTechnicien.formater(technicienDto.technicien()));
 
-        String nomNettoye = technicien.trim();
-        StringBuilder nomMisEnForme = new StringBuilder();
-        for (int i = 0; i < nomNettoye.length(); i++) {
-            char caractere = nomNettoye.charAt(i);
-            if (i == 0) {
-                nomMisEnForme.append(Character.toUpperCase(caractere));
-            } else {
-                nomMisEnForme.append(Character.toLowerCase(caractere));
-            }
-        }
+        passerAAssigneSiOuvert(incident);
 
-        incident.setTechnicienAssigne(nomMisEnForme.toString());
+        LOG.info("Technicien " + incident.getTechnicienAssigne() + " assigné à l'incident #" + incident.getId());
 
+        return repository.save(incident);
+    }
+
+    private void passerAAssigneSiOuvert(Incident incident) {
         if (incident.getStatut() == Statut.OUVERT) {
             incident.setStatut(Statut.ASSIGNE);
         }
-
-        System.out.println("Technicien " + incident.getTechnicienAssigne()
-                + " assigné à l'incident #" + incident.getId());
-
-        return repository.save(incident);
     }
     
     /**

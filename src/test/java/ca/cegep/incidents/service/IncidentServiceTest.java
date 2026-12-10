@@ -2,6 +2,7 @@ package ca.cegep.incidents.service;
 
 import ca.cegep.incidents.dto.IncidentDto;
 import ca.cegep.incidents.dto.StatutDto;
+import ca.cegep.incidents.dto.TechnicienDto;
 import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.model.Priorite;
 import ca.cegep.incidents.model.Statut;
@@ -132,4 +133,27 @@ class IncidentServiceTest {
         assertEquals(10L, result.getPosteId());
         verify(repository).save(incidentExistant);
     }
+    @Test
+    void assignerTechnicien_incidentOuvert_formateLeNomEtPasseAAssigne() {
+    Incident incident = new Incident(3L, "Écran noir", Priorite.HAUTE, Statut.OUVERT, 9L, LocalDateTime.now(), null);
+    when(repository.findById(3L)).thenReturn(Optional.of(incident));
+    when(repository.save(any(Incident.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+    Incident result = service.assignerTechnicien(3L, new TechnicienDto("  alexandre     TANGUAY "));
+
+    assertEquals("Alexandre Tanguay", result.getTechnicienAssigne());
+    assertEquals(Statut.ASSIGNE, result.getStatut());
+    verify(repository).save(incident);
+    }
+
+    @Test
+    void assignerTechnicien_nomVide_lanceIllegalArgumentEtNeSauvegardePas() {
+    Incident incident = new Incident(5L, "Souris", Priorite.BASSE, Statut.OUVERT, 9L, LocalDateTime.now(), null);
+    when(repository.findById(5L)).thenReturn(Optional.of(incident));
+
+    assertThrows(IllegalArgumentException.class, () -> service.assignerTechnicien(5L, new TechnicienDto("   ")));
+
+    verify(repository, never()).save(any());
+    }
+
 }
