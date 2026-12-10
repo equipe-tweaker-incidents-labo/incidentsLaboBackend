@@ -1,12 +1,10 @@
 package ca.cegep.incidents.controller;
 
-import ca.cegep.incidents.model.ChangementStatut;
 import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.model.Priorite;
 import ca.cegep.incidents.model.Statut;
 import ca.cegep.incidents.service.IncidentService;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import ca.cegep.incidents.dto.*;
 
@@ -65,11 +63,6 @@ public class IncidentController {
     public Map<String, Integer> delaiCible(@PathVariable Long id, @RequestParam int heuresEcoulees) {
         Incident incident = service.trouver(id);
         return Map.of("delaiCibleHeures", service.calculerDelaiCibleHeures(incident.getPriorite(), heuresEcoulees));
-    }
-
-    @GetMapping("/{id}/historique")
-    public ResponseEntity<List<ChangementStatut>> obtenirHistorique(@PathVariable Long id) {
-        return ResponseEntity.ok(service.historique(id));
     }
 
     /**
