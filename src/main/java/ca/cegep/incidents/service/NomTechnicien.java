@@ -1,7 +1,6 @@
 package ca.cegep.incidents.service;
 
 import java.util.Arrays;
-import java.util.Locale;
 import java.util.stream.Collectors;
 
 public class NomTechnicien {

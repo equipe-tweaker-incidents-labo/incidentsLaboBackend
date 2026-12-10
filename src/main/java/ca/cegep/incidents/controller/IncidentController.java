@@ -77,19 +77,4 @@ public class IncidentController {
     public ResponseEntity<List<ChangementStatut>> obtenirHistorique(@PathVariable Long id) {
         return ResponseEntity.ok(service.historique(id));
     }
-
-    /**
-     * Convertit le texte reçu en enum. Une valeur absente reste {@code null} (le
-     * service répond
-     * « obligatoire »); une valeur inconnue (ex. « URGENTE ») lève
-     * IllegalArgumentException → 400.
-     * Temporaire : la PR des DTO remplacera ces Map par des objets typés.
-     */
-    private static Priorite enPriorite(Object valeur) {
-        return valeur == null ? null : Priorite.valueOf(valeur.toString());
-    }
-
-    private static Statut enStatut(Object valeur) {
-        return valeur == null ? null : Statut.valueOf(valeur.toString());
-    }
 }

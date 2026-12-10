@@ -1,7 +1,6 @@
 package ca.cegep.incidents.service;
 
 import ca.cegep.incidents.exception.RessourceIntrouvableException;
-import ca.cegep.incidents.model.EtatPoste;
 import ca.cegep.incidents.model.Poste;
 import ca.cegep.incidents.repository.LocalRepository;
 import ca.cegep.incidents.repository.PosteRepository;
