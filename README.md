@@ -52,7 +52,7 @@ L'API démarre sur `http://localhost:8080`. La documentation interactive Swagger
 ## État du build
 
 <!-- Remplacez OWNER/REPO par l'organisation et le dépôt réels de votre équipe -->
-![Backend CI](https://github.com/OWNER/REPO/actions/workflows/backend-ci.yml/badge.svg)
+![Backend CI](https://github.com/equipe-tweaker-incidents-labo/incidentsLaboBackend/actions/workflows/ci.yaml/badge.svg)
 
 ## Modèle de données
 
