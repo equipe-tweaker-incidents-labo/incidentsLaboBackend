@@ -54,6 +54,26 @@ class ApiIntegrationTest {
     }
 
     @Test
+    void trouverLocal_existant_retourne200() throws Exception {
+        assertEquals(200, envoyer("GET", "/api/locaux/1", null).statusCode());
+    }
+
+    @Test
+    void trouverLocal_inexistant_retourne404() throws Exception {
+        assertEquals(404, envoyer("GET", "/api/locaux/999999", null).statusCode());
+    }
+
+    @Test
+    void trouverPoste_existant_retourne200() throws Exception {
+        assertEquals(200, envoyer("GET", "/api/postes/1", null).statusCode());
+    }
+
+    @Test
+    void trouverPoste_inexistant_retourne404() throws Exception {
+        assertEquals(404, envoyer("GET", "/api/postes/999999", null).statusCode());
+    }
+
+    @Test
     void creerIncident_valide_estOuvert() throws Exception {
         long id = creerIncident();
 
@@ -137,6 +157,22 @@ class ApiIntegrationTest {
 
         assertEquals(204, envoyer("DELETE", "/api/incidents/" + id, null).statusCode());
         assertEquals(404, envoyer("GET", "/api/incidents/" + id, null).statusCode());
+    }
+
+    @Test
+    void changerStatut_incidentInexistant_retourne404() throws Exception {
+        HttpResponse<String> reponse = envoyer("PATCH", "/api/incidents/999999/statut",
+                "{\"nouveauStatut\":\"EN_COURS\"}");
+
+        assertEquals(404, reponse.statusCode());
+    }
+
+    @Test
+    void assignerTechnicien_incidentInexistant_retourne404() throws Exception {
+        HttpResponse<String> reponse = envoyer("PATCH", "/api/incidents/999999/assigner",
+                "{\"technicien\":\"Will\"}");
+    
+        assertEquals(404, reponse.statusCode());
     }
 
     @Test
