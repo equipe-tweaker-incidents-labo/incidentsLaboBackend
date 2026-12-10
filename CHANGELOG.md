@@ -1,0 +1,27 @@
+# Changelog
+
+Toutes les modifications notables de ce projet sont documentées ici.
+Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
+et le projet respecte le [versionnement sémantique](https://semver.org/lang/fr/).
+
+## [Non publié]
+
+## [1.0.0] - 2026-12-10
+
+### Ajouté
+- Pipeline CI
+- Image Docker et scan Trivy avec release sur Github et publication GHCR
+
+### Modifié
+- Primitive Obsession et Magic Numbers : statut et priorité deviennent des enums (`Statut`, `Priorite`)
+- Duplicated Code : repository générique `RepositoryEnMemoire`
+- Maps non typées : remplacées par des DTO (`record`) et gestion centralisée des erreurs HTTP
+- Long Method : `assignerTechnicien` découpée, journalisation via SLF4J
+
+### Corrigé
+- Création ou modification d'un incident sur un poste inexistant (404 au lieu d'accepter)
+- Transitions de statut interdites (ex. FERME vers OUVERT) refusées avec un 409
+- Assigner un technicien à un incident RESOLU ou FERME ne change plus son statut
+- Nom du technicien mal formaté (« jean-luc  TREMBLAY » donne maintenant « Jean-Luc Tremblay »)
+- `posteId` absent : erreur 400 au lieu d'une erreur 500
+- Suppression d'un poste ou d'un local ayant des dépendances refusée (plus d'incidents orphelins)

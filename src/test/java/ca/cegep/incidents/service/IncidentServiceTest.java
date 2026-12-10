@@ -25,18 +25,11 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import static org.junit.jupiter.api.Assertions.*;
-/**
- * Tests unitaires de IncidentService : 1 simple (sans mock), 1 sur une exception
- * (assertThrows), 1 avec mock (Mockito, interactions vérifiées avec verify(...)).
- */
 @ExtendWith(MockitoExtension.class)
 class IncidentServiceTest {
 
@@ -214,6 +207,19 @@ class IncidentServiceTest {
                 () -> service.modifier(99L, new IncidentDto("Texte", Priorite.BASSE, 9L, null)));
 
         verify(repository, never()).save(any());
+    }
+
+    @Test
+    void modifier_incidentFerme_lanceIllegalStateException() {
+        Incident ferme = new Incident(3L, "Réglé", Priorite.BASSE, Statut.FERME, 5L, LocalDateTime.now(), null);
+        IncidentDto dto = new IncidentDto("Description de test a 1am", Priorite.HAUTE, 5L, null);
+        when(repository.findById(3L)).thenReturn(Optional.of(ferme));
+
+        assertThrows(IllegalStateException.class, () -> service.modifier(3L, dto));
+
+        verify(repository, never()).save(any());
+        verifyNoInteractions(posteRepository);
+        assertEquals("Réglé", ferme.getDescription());
     }
 
 }
