@@ -10,7 +10,7 @@ et le projet respecte le [versionnement sémantique](https://semver.org/lang/fr/
 - Methode rechercher() dans `IncidentService`
 - Test de la recherche dans `IncidentServiceTest`
 - Ajout Commentaire, test
-
+- Statistiques par local : nombre d'incidents ouverts, temps moyen de résolution (en heures) et poste le plus signalé (`GET /api/statistiques/locaux` et `GET /api/statistiques/locaux/{id}`)
 ### Modifié
 - lister() de `IncidentController` peut maintenant prendre des criteres de recherches non obligatoire.
 
