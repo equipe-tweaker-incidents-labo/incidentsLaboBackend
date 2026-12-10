@@ -9,8 +9,8 @@ et le projet respecte le [versionnement sémantique](https://semver.org/lang/fr/
 ## [1.0.0] - 2026-12-10
 
 ### Ajouté
-- Pipeline CI
-- Image Docker et scan Trivy avec release sur Github et publication GHCR
+- Pipeline CI : build, tests, couverture JaCoCo et analyse SonarCloud
+- Image Docker et scan Trivy avec release sur Github automatique sur tag et publication GHCR
 
 ### Modifié
 - Primitive Obsession et Magic Numbers : statut et priorité deviennent des enums (`Statut`, `Priorite`)
