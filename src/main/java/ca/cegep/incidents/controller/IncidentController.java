@@ -25,7 +25,7 @@ public class IncidentController {
 
     private final ExportCsvService exportCsvService;
 
-    public IncidentController(IncidentService service, ExportCsvService exportCsvService) 1{
+    public IncidentController(IncidentService service, ExportCsvService exportCsvService) {
         this.service = service;
         this.exportCsvService = exportCsvService;
     }
