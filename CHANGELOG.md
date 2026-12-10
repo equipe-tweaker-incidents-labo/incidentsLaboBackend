@@ -9,6 +9,7 @@ et le projet respecte le [versionnement sémantique](https://semver.org/lang/fr/
 ### Ajouté
 - Methode rechercher() dans `IncidentService`
 - Test de la recherche dans `IncidentServiceTest`
+- Ajout Commentaire, test
 
 ### Modifié
 - lister() de `IncidentController` peut maintenant prendre des criteres de recherches non obligatoire.
@@ -21,7 +22,7 @@ et le projet respecte le [versionnement sémantique](https://semver.org/lang/fr/
 ### Ajouté
 - Pipeline CI : build, tests, couverture JaCoCo et analyse SonarCloud
 - Image Docker et scan Trivy avec release sur Github automatique sur tag et publication GHCR
-- Ajout Commentaire, test
+
 
 ### Modifié
 - Primitive Obsession et Magic Numbers : statut et priorité deviennent des enums (`Statut`, `Priorite`)
@@ -38,4 +39,4 @@ et le projet respecte le [versionnement sémantique](https://semver.org/lang/fr/
 - Suppression d'un poste ou d'un local ayant des dépendances refusée (plus d'incidents orphelins)
 
 ### Sécurité
-- Mise à jour de Spring Boot vers 4.1.3 pour corriger 7 vulnérabilités critiques (Tomcat, Spring MVC) détectées par Trivy
+- Mise à jour de Spring Boot vers 4.1.3 pour corriger 7 vulnérabilités critiques (Tomcat, Spring MVC) détectées par Trivy 
