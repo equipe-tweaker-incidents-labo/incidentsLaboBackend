@@ -13,6 +13,7 @@ import ca.cegep.incidents.exception.RessourceIntrouvableException;
 import ca.cegep.incidents.model.EtatPoste;
 import ca.cegep.incidents.model.Local;
 import ca.cegep.incidents.model.Poste;
+import ca.cegep.incidents.repository.IncidentRepository;
 import ca.cegep.incidents.repository.LocalRepository;
 import ca.cegep.incidents.repository.PosteRepository;
 import java.util.List;
@@ -30,13 +31,15 @@ class PosteServiceTest {
     private PosteRepository repository;
     @Mock
     private LocalRepository localRepository;
+    @Mock
+    private IncidentRepository incidentRepository;
 
     private PosteService service;
     private Poste poste;
 
     @BeforeEach
     void setUp() {
-        service = new PosteService(repository, localRepository);
+        service = new PosteService(repository, localRepository, incidentRepository);
         poste = new Poste(1L, "Poste 1", EtatPoste.FONCTIONNEL, 1L);
     }
 
