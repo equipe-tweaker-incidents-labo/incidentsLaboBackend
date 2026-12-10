@@ -6,12 +6,8 @@ import ca.cegep.incidents.model.Statut;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.stream.Collectors;
+
 
 /**
  * Accès aux données : les incidents sont gardés en mémoire (perdus à l'arrêt de l'application).
@@ -21,10 +17,7 @@ import java.util.stream.Collectors;
  * pour fins de traçabilité documentaire.
  */
 @Repository
-public class IncidentRepository {
-
-    private final Map<Long, Incident> incidents = new LinkedHashMap<>();
-    private long prochainId = 1;
+public class IncidentRepository extends RepositoryEnMemoire<Incident> {
 
     public IncidentRepository() {
         save(new Incident(null, "L'écran ne s'allume plus", Priorite.HAUTE, Statut.OUVERT, 3L,
@@ -33,29 +26,7 @@ public class IncidentRepository {
                 LocalDateTime.now().minusHours(5), null));
     }
 
-    public List<Incident> findAll() {
-        return new ArrayList<>(incidents.values());
-    }
-
-    public Optional<Incident> findById(Long id) {
-        return Optional.ofNullable(incidents.get(id));
-    }
-
     public List<Incident> findByPosteId(Long posteId) {
-    return incidents.values().stream()
-            .filter(incident -> incident.getPosteId().equals(posteId))
-            .collect(Collectors.toList());
-    }
-
-    public Incident save(Incident incident) {
-        if (incident.getId() == null) {
-            incident.setId(prochainId++);
-        }
-        incidents.put(incident.getId(), incident);
-        return incident;
-    }
-
-    public void deleteById(Long id) {
-        incidents.remove(id);
+        return filtrer(incident -> incident.getPosteId().equals(posteId));
     }
 }

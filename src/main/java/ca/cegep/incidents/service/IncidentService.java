@@ -6,8 +6,13 @@ import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.model.Priorite;
 import ca.cegep.incidents.model.Statut;
 import ca.cegep.incidents.repository.IncidentRepository;
+import ca.cegep.incidents.repository.PosteRepository;
+
+
 import org.springframework.stereotype.Service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -15,10 +20,14 @@ import java.util.List;
 @Service
 public class IncidentService {
 
-    private final IncidentRepository repository;
 
-    public IncidentService(IncidentRepository repository) {
+    private static final Logger LOG = LoggerFactory.getLogger(IncidentService.class);
+    private final IncidentRepository repository;
+    private final PosteRepository posteRepository;
+
+    public IncidentService(IncidentRepository repository, PosteRepository posteRepository) {
         this.repository = repository;
+        this.posteRepository = posteRepository;
     }
 
     public List<Incident> lister() {
@@ -29,40 +38,21 @@ public class IncidentService {
         return repository.findById(id).orElseThrow(() -> new RessourceIntrouvableException("Incident", id));
     }
 
-    // NOTE (bogue connu, à corriger) : posteId n'est jamais validé ici contre PosteRepository.
-    // Un incident peut donc être créé avec un posteId qui ne correspond à aucun poste existant.
+    /** Bogue 1 - Correction : Incident est créer avec un poste qui doit exister */ 
     public Incident creer(IncidentDto incidentDto) {
-
-        if (incidentDto.description() == null || incidentDto.description().isBlank()) {
-            throw new IllegalArgumentException("La description est obligatoire");
-        }
-        if (incidentDto.priorite() == null) {
-            throw new IllegalArgumentException("La priorité est obligatoire");
-        }
-        if (incidentDto.posteId() == null) {
-            throw new IllegalArgumentException("Le posteId est obligatoire");
-        }
-        Incident incident = new Incident(null, incidentDto.description(), incidentDto.priorite(), Statut.OUVERT, incidentDto.posteId(),
+        validationDesChamps(incidentDto);
+        verifierPosteExiste(incidentDto);
+        Incident incident = new Incident(null, incidentDto.description(), incidentDto.priorite(), Statut.OUVERT,
+                incidentDto.posteId(),
                 LocalDateTime.now(), incidentDto.technicienAssigne());
         return repository.save(incident);
     }
 
-    //bogue corriger
+    /** Bogue 1 - Correction : Le poste de l'Incident est modifié avec un poste qui doit exister */ 
     public Incident modifier(Long id, IncidentDto incidentDto) {
         Incident incident = trouver(id);
-        if (incident.getStatut() == Statut.FERME) {
-                    throw new IllegalStateException("Un incident fermé ne peut pas être modifié");
-        }
-        if (incidentDto.description() == null || incidentDto.description().isBlank()) {
-            throw new IllegalArgumentException("La description est obligatoire");
-        }
-        if (incidentDto.priorite() == null) {
-            throw new IllegalArgumentException("La priorité est obligatoire");
-        }
-        if (incidentDto.posteId() == null) {
-            throw new IllegalArgumentException("Le posteId est obligatoire");
-        }
-        
+        validationDesChamps(incidentDto);
+        verifierPosteExiste(incidentDto);
         incident.setDescription(incidentDto.description());
         incident.setPriorite(incidentDto.priorite());
         incident.setPosteId(incidentDto.posteId());
@@ -76,7 +66,8 @@ public class IncidentService {
         repository.deleteById(id);
     }
 
-    // NOTE (bogue connu, à corriger) : aucune vérification n'empêche de changer le statut d'un
+    // NOTE (bogue connu, à corriger) : aucune vérification n'empêche de changer le
+    // statut d'un
     // incident déjà FERME. Un incident fermé devrait rester immuable.
     //bogue corriger
     public Incident changerStatut(Long id, StatutDto statutDto) {
@@ -92,51 +83,63 @@ public class IncidentService {
 
     /**
      * Assigne un technicien à un incident et met à jour son statut.
-     * Code smell volontaire (semaine 6) : Long Method — cette méthode mélange validation,
-     * mise en forme du nom, journalisation et transition de statut, au lieu de déléguer
+     * Code smell volontaire (semaine 6) : Long Method — cette méthode mélange
+     * validation,
+     * mise en forme du nom, journalisation et transition de statut, au lieu de
+     * déléguer
      * chacune de ces responsabilités à une méthode dédiée.
      */
     //bogue corriger
     public Incident assignerTechnicien(Long id, TechnicienDto technicienDto) {
         Incident incident = trouver(id);
 
-        String technicien = technicienDto.technicien(); 
-        if (technicien == null || technicien.isBlank()) {
-            throw new IllegalArgumentException("Le nom du technicien est obligatoire");
-        }
+        // normalisation du nom du technicien (ex. « jean-luc  TREMBLAY » → « Jean-Luc Tremblay »)
+        incident.setTechnicienAssigne(NomTechnicien.formater(technicienDto.technicien()));
 
-        String nomNettoye = technicien.trim();
-        StringBuilder nomMisEnForme = new StringBuilder();
-        for (int i = 0; i < nomNettoye.length(); i++) {
-            char caractere = nomNettoye.charAt(i);
-            if (i == 0) {
-                nomMisEnForme.append(Character.toUpperCase(caractere));
-            } else {
-                nomMisEnForme.append(Character.toLowerCase(caractere));
-            }
-        }
+        passerAAssigneSiOuvert(incident);
 
-        incident.setTechnicienAssigne(nomMisEnForme.toString());
+        LOG.info("Technicien " + incident.getTechnicienAssigne() + " assigné à l'incident #" + incident.getId());
 
+        return repository.save(incident);
+    }
+
+    private void passerAAssigneSiOuvert(Incident incident) {
         if (incident.getStatut() == Statut.OUVERT) {
             incident.setStatut(Statut.ASSIGNE);
         }
-
-        System.out.println("Technicien " + incident.getTechnicienAssigne()
-                + " assigné à l'incident #" + incident.getId());
-
-        return repository.save(incident);
     }
     
     /**
      * Délai cible de résolution en heures.
-     * Réusinage (smells « Magic Numbers » et chaîne de conditions sur une String) : les facteurs et
-     * plafonds sont maintenant nommés dans {@link Priorite}, et le calcul n'est écrit qu'une fois.
+     * Réusinage (smells « Magic Numbers » et chaîne de conditions sur une String) :
+     * les facteurs et
+     * plafonds sont maintenant nommés dans {@link Priorite}, et le calcul n'est
+     * écrit qu'une fois.
      */
     public int calculerDelaiCibleHeures(Priorite priorite, int heuresEcoulees) {
         if (priorite == null) {
             throw new IllegalArgumentException("La priorité est obligatoire");
         }
         return priorite.delaiCibleHeures(heuresEcoulees);
+    }
+
+    private void verifierPosteExiste(IncidentDto incidentDto) {
+        posteRepository.findById(incidentDto.posteId())
+                .orElseThrow(() -> new RessourceIntrouvableException("Poste", incidentDto.posteId()));
+    }
+
+    /** Correctif bogue 6 :  L'ajout du Dto à la place du mapping + la validation des champs avant le poste permet de gérer une erreur 500 et de la transformer en erreur 400)
+     * Code smell : Duplicated code -> Extract Method
+     */
+    private void validationDesChamps(IncidentDto incidentDto) {
+        if (incidentDto.description() == null || incidentDto.description().isBlank()) {
+            throw new IllegalArgumentException("La description est obligatoire");
+        }
+        if (incidentDto.priorite() == null) {
+            throw new IllegalArgumentException("La priorité est obligatoire");
+        }
+        if (incidentDto.posteId() == null) {
+            throw new IllegalArgumentException("Le posteId est obligatoire");
+        }
     }
 }
