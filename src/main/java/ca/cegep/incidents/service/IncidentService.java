@@ -49,8 +49,12 @@ public class IncidentService {
     }
 
     /** Bogue 1 - Correction : Le poste de l'Incident est modifié avec un poste qui doit exister */ 
+    /** Bogue 2 - Correction : Un incident ferme n'est plus modifiable */ 
     public Incident modifier(Long id, IncidentDto incidentDto) {
         Incident incident = trouver(id);
+        if (incident.getStatut() == Statut.FERME) {
+            throw new IllegalStateException("Un incident fermer ne peut pas être modifier.");
+        }
         validationDesChamps(incidentDto);
         verifierPosteExiste(incidentDto);
         incident.setDescription(incidentDto.description());
@@ -66,10 +70,7 @@ public class IncidentService {
         repository.deleteById(id);
     }
 
-    // NOTE (bogue connu, à corriger) : aucune vérification n'empêche de changer le
-    // statut d'un
-    // incident déjà FERME. Un incident fermé devrait rester immuable.
-    //bogue corriger
+    /** Bogue 3 - Correction : Les changements de statut interdit sont bloque et refuse */
     public Incident changerStatut(Long id, StatutDto statutDto) {
         Incident incident = trouver(id);
 
@@ -80,20 +81,12 @@ public class IncidentService {
         incident.setStatut(statutDto.nouveauStatut());
         return repository.save(incident);
     }
-
-    /**
-     * Assigne un technicien à un incident et met à jour son statut.
-     * Code smell volontaire (semaine 6) : Long Method — cette méthode mélange
-     * validation,
-     * mise en forme du nom, journalisation et transition de statut, au lieu de
-     * déléguer
-     * chacune de ces responsabilités à une méthode dédiée.
-     */
-    //bogue corriger
+    
+    /** Bogue 4 - Correction : Statut ne change que s'il est ouvert */
+    /** Bogue 5 - Correction : Nom du technicien normalise */
     public Incident assignerTechnicien(Long id, TechnicienDto technicienDto) {
         Incident incident = trouver(id);
 
-        // normalisation du nom du technicien (ex. « jean-luc  TREMBLAY » → « Jean-Luc Tremblay »)
         incident.setTechnicienAssigne(NomTechnicien.formater(technicienDto.technicien()));
 
         passerAAssigneSiOuvert(incident);
@@ -111,10 +104,7 @@ public class IncidentService {
     
     /**
      * Délai cible de résolution en heures.
-     * Réusinage (smells « Magic Numbers » et chaîne de conditions sur une String) :
-     * les facteurs et
-     * plafonds sont maintenant nommés dans {@link Priorite}, et le calcul n'est
-     * écrit qu'une fois.
+     * les facteurs et plafonds sont maintenant nommés dans {@link Priorite}
      */
     public int calculerDelaiCibleHeures(Priorite priorite, int heuresEcoulees) {
         if (priorite == null) {
@@ -128,9 +118,7 @@ public class IncidentService {
                 .orElseThrow(() -> new RessourceIntrouvableException("Poste", incidentDto.posteId()));
     }
 
-    /** Correctif bogue 6 :  L'ajout du Dto à la place du mapping + la validation des champs avant le poste permet de gérer une erreur 500 et de la transformer en erreur 400)
-     * Code smell : Duplicated code -> Extract Method
-     */
+    /** Bogue 6 - Correction : champs validés avant le poste, donc 400 au lieu de 500 si posteId est absent */
     private void validationDesChamps(IncidentDto incidentDto) {
         if (incidentDto.description() == null || incidentDto.description().isBlank()) {
             throw new IllegalArgumentException("La description est obligatoire");
