@@ -3,15 +3,28 @@ package ca.cegep.incidents.service;
 import ca.cegep.incidents.dto.CriteresRechercheDto;
 import ca.cegep.incidents.dto.IncidentDto;
 import ca.cegep.incidents.dto.StatutDto;
+import ca.cegep.incidents.dto.TechnicienDto;
+import ca.cegep.incidents.exception.RessourceIntrouvableException;
+import ca.cegep.incidents.model.ChangementStatut;
+import ca.cegep.incidents.model.EtatPoste;
 import ca.cegep.incidents.model.Incident;
+import ca.cegep.incidents.model.Poste;
 import ca.cegep.incidents.model.Priorite;
 import ca.cegep.incidents.model.Statut;
+import ca.cegep.incidents.repository.ChangementStatutRepository;
 import ca.cegep.incidents.repository.IncidentRepository;
-import org.junit.jupiter.api.BeforeEach;
-import ca.cegep.incidents.exception.RessourceIntrouvableException;
-import ca.cegep.incidents.model.EtatPoste;
-import ca.cegep.incidents.model.Poste;
 import ca.cegep.incidents.repository.PosteRepository;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -20,14 +33,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Optional;
-
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -39,20 +44,26 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 @ExtendWith(MockitoExtension.class)
 class IncidentServiceTest {
+    private static final Instant INSTANT = Instant.parse("2026-12-09T17:00:00Z");
 
     @Mock
     private IncidentRepository repository;
     @Mock
     private PosteRepository posteRepository;
+    @Mock
+    private ChangementStatutRepository changementStatutRepository;
 
     private Poste poste;
 
     private IncidentService service;
 
+    private Clock clock;
+    
     @BeforeEach
     void setUp() {
+        clock = Clock.fixed(INSTANT, ZoneOffset.UTC);
         poste = new Poste(9L, "8", EtatPoste.FONCTIONNEL, 9L);
-        service = new IncidentService(repository, posteRepository);
+        service = new IncidentService(repository, posteRepository, changementStatutRepository, clock);
     }
 
     @Test
@@ -243,4 +254,154 @@ class IncidentServiceTest {
 
         assertTrue(result.isEmpty());
     }
+    @Test
+    void assignerTechnicien_incidentOuvert_formateLeNomEtPasseAAssigne() {
+    Incident incident = new Incident(3L, "Écran noir", Priorite.HAUTE, Statut.OUVERT, 9L, LocalDateTime.now(), null);
+    when(repository.findById(3L)).thenReturn(Optional.of(incident));
+    when(repository.save(any(Incident.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+    Incident result = service.assignerTechnicien(3L, new TechnicienDto("  alexandre     TANGUAY "));
+
+    assertEquals("Alexandre Tanguay", result.getTechnicienAssigne());
+    assertEquals(Statut.ASSIGNE, result.getStatut());
+    verify(repository).save(incident);
+    }
+
+    @Test
+    void assignerTechnicien_nomVide_lanceIllegalArgumentEtNeSauvegardePas() {
+    Incident incident = new Incident(5L, "Souris", Priorite.BASSE, Statut.OUVERT, 9L, LocalDateTime.now(), null);
+    when(repository.findById(5L)).thenReturn(Optional.of(incident));
+
+    assertThrows(IllegalArgumentException.class, () -> service.assignerTechnicien(5L, new TechnicienDto("   ")));
+
+    verify(repository, never()).save(any());
+    }
+
+    @Test
+    void changerStatut_transitionValide_sauvegardeLeNouveauStatut() {
+        Incident incident = new Incident(6L, "Souris", Priorite.BASSE, Statut.ASSIGNE, 9L,
+                LocalDateTime.now(), "Will");
+        when(repository.findById(6L)).thenReturn(Optional.of(incident));
+        when(repository.save(any(Incident.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Incident result = service.changerStatut(6L, new StatutDto(Statut.EN_COURS));
+
+        assertEquals(Statut.EN_COURS, result.getStatut());
+        verify(repository).save(incident);
+    }
+
+    @Test
+    void lister_retourneLesIncidentsDuRepository() {
+        Incident incident = new Incident(1L, "Écran noir", Priorite.HAUTE, Statut.OUVERT, 9L,
+                LocalDateTime.now(), null);
+        when(repository.findAll()).thenReturn(List.of(incident));
+
+        assertEquals(List.of(incident), service.lister());
+    }
+
+    @Test
+    void creer_descriptionNull_lanceIllegalArgumentEtNeSauvegardePas() {
+        IncidentDto dto = new IncidentDto(null, Priorite.HAUTE, 9L, null);
+
+        assertThrows(IllegalArgumentException.class, () -> service.creer(dto));
+
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void creer_descriptionVide_lanceIllegalArgumentEtNeSauvegardePas() {
+        IncidentDto dto = new IncidentDto("   ", Priorite.HAUTE, 9L, null);
+
+        assertThrows(IllegalArgumentException.class, () -> service.creer(dto));
+
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void creer_prioriteNull_lanceIllegalArgumentEtNeSauvegardePas() {
+        IncidentDto dto = new IncidentDto("Écran noir", null, 9L, null);
+
+        assertThrows(IllegalArgumentException.class, () -> service.creer(dto));
+
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void modifier_incidentInexistant_lanceRessourceIntrouvableException() {
+        when(repository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(RessourceIntrouvableException.class,
+                () -> service.modifier(99L, new IncidentDto("Texte", Priorite.BASSE, 9L, null)));
+
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void modifier_incidentFerme_lanceIllegalStateException() {
+        Incident ferme = new Incident(3L, "Réglé", Priorite.BASSE, Statut.FERME, 5L, LocalDateTime.now(), null);
+        IncidentDto dto = new IncidentDto("Description de test a 1am", Priorite.HAUTE, 5L, null);
+        when(repository.findById(3L)).thenReturn(Optional.of(ferme));
+
+        assertThrows(IllegalStateException.class, () -> service.modifier(3L, dto));
+
+        verify(repository, never()).save(any());
+        verifyNoInteractions(posteRepository);
+        assertEquals("Réglé", ferme.getDescription());
+    }
+
+    @Test
+    void creer_incidentValide_enregistreChangementStatutInitial() {
+        // Arrange : horloge fixe à 17:00 UTC et poste existant avec l'ID 9
+        LocalDateTime dateFixe = LocalDateTime.of(2026, 12, 9, 17, 0);
+        IncidentDto dto = new IncidentDto("Écran noir", Priorite.HAUTE, 9L, null);
+        when(posteRepository.findById(9L)).thenReturn(Optional.of(poste));
+        when(repository.save(any(Incident.class))).thenAnswer(invocation -> {
+            Incident inc = invocation.getArgument(0);
+            inc.setId(10L);
+            return inc;
+        });
+
+        // Act : création de l'incident
+        service.creer(dto);
+
+        // Assert : un ChangementStatut (null -> OUVERT) est sauvegardé avec la date fixe
+        verify(changementStatutRepository).save(org.mockito.ArgumentMatchers.argThat(cs ->
+                cs.getIncidentId().equals(10L)
+                        && cs.getAncienStatut() == null
+                        && cs.getNouveauStatut() == Statut.OUVERT
+                        && cs.getDateChangement().equals(dateFixe)
+        ));
+    }
+
+    @Test
+    void changerStatut_transitionValide_enregistreNouveauChangementStatut() {
+        // Arrange : un incident OUVERT prêt à passer à ASSIGNE
+        LocalDateTime dateFixe = LocalDateTime.of(2026, 12, 9, 17, 0);
+        Incident incident = new Incident(4L, "Clavier HS", Priorite.MOYENNE, Statut.OUVERT, 9L, dateFixe, null);
+        when(repository.findById(4L)).thenReturn(Optional.of(incident));
+        when(repository.save(any(Incident.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        // Act : on change le statut vers ASSIGNE
+        service.changerStatut(4L, new StatutDto(Statut.ASSIGNE));
+
+        // Assert : le statut est mis à jour et l'historique garde OUVERT -> ASSIGNE
+        assertEquals(Statut.ASSIGNE, incident.getStatut());
+        verify(changementStatutRepository).save(org.mockito.ArgumentMatchers.argThat(cs ->
+                cs.getIncidentId().equals(4L)
+                        && cs.getAncienStatut() == Statut.OUVERT
+                        && cs.getNouveauStatut() == Statut.ASSIGNE
+                        && cs.getDateChangement().equals(dateFixe)
+        ));
+    }
+
+    @Test
+    void historique_incidentInexistant_lanceRessourceIntrouvableException() {
+        // Arrange : l'ID 999 n'existe pas dans le repository
+        when(repository.findById(999L)).thenReturn(Optional.empty());
+
+        // Act + Assert : historique() lève RessourceIntrouvableException et ne lit pas l'historique
+        assertThrows(RessourceIntrouvableException.class, () -> service.historique(999L));
+        verify(changementStatutRepository, never()).findByIncidentidOrderByDateChangementAsc(any());
+    }
+
 }

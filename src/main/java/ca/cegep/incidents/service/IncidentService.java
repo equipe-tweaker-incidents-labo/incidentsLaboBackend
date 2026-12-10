@@ -2,17 +2,22 @@ package ca.cegep.incidents.service;
 
 import ca.cegep.incidents.dto.*;
 import ca.cegep.incidents.exception.RessourceIntrouvableException;
+import ca.cegep.incidents.model.ChangementStatut;
 import ca.cegep.incidents.model.Incident;
 import ca.cegep.incidents.model.Poste;
 import ca.cegep.incidents.model.Priorite;
 import ca.cegep.incidents.model.Statut;
 import ca.cegep.incidents.repository.IncidentRepository;
 import ca.cegep.incidents.repository.PosteRepository;
+import ca.cegep.incidents.repository.ChangementStatutRepository;
+import java.time.Clock;
+
 
 import org.springframework.stereotype.Service;
 
-import java.lang.classfile.ClassFile.Option;
 import java.time.LocalDate;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -23,12 +28,19 @@ import java.util.stream.Collectors;
 @Service
 public class IncidentService {
 
+
+    private static final Logger LOG = LoggerFactory.getLogger(IncidentService.class);
     private final IncidentRepository repository;
     private final PosteRepository posteRepository;
+    private final ChangementStatutRepository changementStatutRepository;
+    private final Clock clock;
 
-    public IncidentService(IncidentRepository repository, PosteRepository posteRepository) {
+
+    public IncidentService(IncidentRepository repository, PosteRepository posteRepository, ChangementStatutRepository changementStatutRepository, Clock clock) {
         this.repository = repository;
         this.posteRepository = posteRepository;
+        this.changementStatutRepository = changementStatutRepository;
+        this.clock = clock;
     }
 
     public List<Incident> lister() {
@@ -43,18 +55,31 @@ public class IncidentService {
     public Incident creer(IncidentDto incidentDto) {
         validationDesChamps(incidentDto);
         verifierPosteExiste(incidentDto);
+         LocalDateTime maintenant = LocalDateTime.now(clock);
+
+
         Incident incident = new Incident(null, incidentDto.description(), incidentDto.priorite(), Statut.OUVERT,
                 incidentDto.posteId(),
-                LocalDateTime.now(), incidentDto.technicienAssigne());
-        return repository.save(incident);
+                maintenant, 
+                incidentDto.technicienAssigne());
+
+        Incident sauvegarde = repository.save(incident);
+        changementStatutRepository.save(new ChangementStatut(
+            null, sauvegarde.getId(), null, Statut.OUVERT, maintenant
+        ));
+        
+        return sauvegarde;
+
+        
     }
 
-    /**
-     * Bogue 1 - Correction : Le poste de l'Incident est modifié avec un poste qui
-     * doit exister
-     */
+    /** Bogue 1 - Correction : Le poste de l'Incident est modifié avec un poste qui doit exister */ 
+    /** Bogue 2 - Correction : Un incident ferme n'est plus modifiable */ 
     public Incident modifier(Long id, IncidentDto incidentDto) {
         Incident incident = trouver(id);
+        if (incident.getStatut() == Statut.FERME) {
+            throw new IllegalStateException("Un incident fermer ne peut pas être modifier.");
+        }
         validationDesChamps(incidentDto);
         verifierPosteExiste(incidentDto);
         incident.setDescription(incidentDto.description());
@@ -70,67 +95,60 @@ public class IncidentService {
         repository.deleteById(id);
     }
 
-    // NOTE (bogue connu, à corriger) : aucune vérification n'empêche de changer le
-    // statut d'un
-    // incident déjà FERME. Un incident fermé devrait rester immuable.
-    // bogue corriger
+    /** Bogue 3 - Correction : Les changements de statut interdit sont bloque et refuse */
     public Incident changerStatut(Long id, StatutDto statutDto) {
         Incident incident = trouver(id);
+        Statut ancienStatut = incident.getStatut();
+        Statut nouveauStatut = statutDto.nouveauStatut();
 
         if (!incident.getStatut().peutPasserA(statutDto.nouveauStatut())) {
             throw new IllegalStateException("Un incident fermé ne peut pas avoir son statut modifié");
         }
 
         incident.setStatut(statutDto.nouveauStatut());
-        return repository.save(incident);
+        LocalDateTime maintenant = LocalDateTime.now(clock);
+        Incident save = repository.save(incident);
+        
+        changementStatutRepository.save(
+                new ChangementStatut(null, save.getId(), ancienStatut, nouveauStatut, maintenant)
+        );
+        return save;
     }
-
-    /**
-     * Assigne un technicien à un incident et met à jour son statut.
-     * Code smell volontaire (semaine 6) : Long Method — cette méthode mélange
-     * validation,
-     * mise en forme du nom, journalisation et transition de statut, au lieu de
-     * déléguer
-     * chacune de ces responsabilités à une méthode dédiée.
-     */
-    // bogue corriger
+    
+    /** Bogue 4 - Correction : Statut ne change que s'il est ouvert */
+    /** Bogue 5 - Correction : Nom du technicien normalise */
     public Incident assignerTechnicien(Long id, TechnicienDto technicienDto) {
         Incident incident = trouver(id);
+        Statut ancienStatut = incident.getStatut();
 
-        String technicien = technicienDto.technicien();
-        if (technicien == null || technicien.isBlank()) {
-            throw new IllegalArgumentException("Le nom du technicien est obligatoire");
-        }
+        incident.setTechnicienAssigne(NomTechnicien.formater(technicienDto.technicien()));
 
-        String nomNettoye = technicien.trim();
-        StringBuilder nomMisEnForme = new StringBuilder();
-        for (int i = 0; i < nomNettoye.length(); i++) {
-            char caractere = nomNettoye.charAt(i);
-            if (i == 0) {
-                nomMisEnForme.append(Character.toUpperCase(caractere));
-            } else {
-                nomMisEnForme.append(Character.toLowerCase(caractere));
-            }
-        }
+        passerAAssigneSiOuvert(incident);
 
-        incident.setTechnicienAssigne(nomMisEnForme.toString());
+        LOG.info("Technicien " + incident.getTechnicienAssigne() + " assigné à l'incident #" + incident.getId());
+        
 
+        Incident sauvegarde = repository.save(incident);
+            changementStatutRepository.save(
+                    new ChangementStatut(null, sauvegarde.getId(), ancienStatut, Statut.ASSIGNE, LocalDateTime.now(clock))
+            );
+        return sauvegarde;
+    }
+
+    public List<ChangementStatut> historique(Long id) {
+        trouver(id);
+        return changementStatutRepository.findByIncidentidOrderByDateChangementAsc(id);
+    }
+
+    private void passerAAssigneSiOuvert(Incident incident) {
         if (incident.getStatut() == Statut.OUVERT) {
             incident.setStatut(Statut.ASSIGNE);
         }
-
-        System.out.println("Technicien " + incident.getTechnicienAssigne()
-                + " assigné à l'incident #" + incident.getId());
-
-        return repository.save(incident);
     }
 
     /**
      * Délai cible de résolution en heures.
-     * Réusinage (smells « Magic Numbers » et chaîne de conditions sur une String) :
-     * les facteurs et
-     * plafonds sont maintenant nommés dans {@link Priorite}, et le calcul n'est
-     * écrit qu'une fois.
+     * les facteurs et plafonds sont maintenant nommés dans {@link Priorite}
      */
     public int calculerDelaiCibleHeures(Priorite priorite, int heuresEcoulees) {
         if (priorite == null) {
@@ -155,12 +173,7 @@ public class IncidentService {
                 .orElseThrow(() -> new RessourceIntrouvableException("Poste", incidentDto.posteId()));
     }
 
-    /**
-     * Correctif bogue 6 : L'ajout du Dto à la place du mapping + la validation des
-     * champs avant le poste permet de gérer une erreur 500 et de la transformer en
-     * erreur 400)
-     * Code smell : Duplicated code -> Extract Method
-     */
+    /** Bogue 6 - Correction : champs validés avant le poste, donc 400 au lieu de 500 si posteId est absent */
     private void validationDesChamps(IncidentDto incidentDto) {
         if (incidentDto.description() == null || incidentDto.description().isBlank()) {
             throw new IllegalArgumentException("La description est obligatoire");
