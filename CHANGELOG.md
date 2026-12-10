@@ -9,8 +9,8 @@ et le projet respecte le [versionnement sémantique](https://semver.org/lang/fr/
 ## [1.0.0] - 2026-12-10
 
 ### Ajouté
-- Pipeline CI
-- Image Docker et scan Trivy avec release sur Github et publication GHCR
+- Pipeline CI : build, tests, couverture JaCoCo et analyse SonarCloud
+- Image Docker et scan Trivy avec release sur Github automatique sur tag et publication GHCR
 
 ### Modifié
 - Primitive Obsession et Magic Numbers : statut et priorité deviennent des enums (`Statut`, `Priorite`)
@@ -25,3 +25,6 @@ et le projet respecte le [versionnement sémantique](https://semver.org/lang/fr/
 - Nom du technicien mal formaté (« jean-luc  TREMBLAY » donne maintenant « Jean-Luc Tremblay »)
 - `posteId` absent : erreur 400 au lieu d'une erreur 500
 - Suppression d'un poste ou d'un local ayant des dépendances refusée (plus d'incidents orphelins)
+
+### Sécurité
+- Mise à jour de Spring Boot vers 4.1.3 pour corriger 7 vulnérabilités critiques (Tomcat, Spring MVC) détectées par Trivy
