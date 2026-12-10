@@ -22,6 +22,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -154,6 +155,65 @@ class IncidentServiceTest {
     assertThrows(IllegalArgumentException.class, () -> service.assignerTechnicien(5L, new TechnicienDto("   ")));
 
     verify(repository, never()).save(any());
+    }
+
+    @Test
+    void changerStatut_transitionValide_sauvegardeLeNouveauStatut() {
+        Incident incident = new Incident(6L, "Souris", Priorite.BASSE, Statut.ASSIGNE, 9L,
+                LocalDateTime.now(), "Will");
+        when(repository.findById(6L)).thenReturn(Optional.of(incident));
+        when(repository.save(any(Incident.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Incident result = service.changerStatut(6L, new StatutDto(Statut.EN_COURS));
+
+        assertEquals(Statut.EN_COURS, result.getStatut());
+        verify(repository).save(incident);
+    }
+
+    @Test
+    void lister_retourneLesIncidentsDuRepository() {
+        Incident incident = new Incident(1L, "Écran noir", Priorite.HAUTE, Statut.OUVERT, 9L,
+                LocalDateTime.now(), null);
+        when(repository.findAll()).thenReturn(List.of(incident));
+
+        assertEquals(List.of(incident), service.lister());
+    }
+
+    @Test
+    void creer_descriptionNull_lanceIllegalArgumentEtNeSauvegardePas() {
+        IncidentDto dto = new IncidentDto(null, Priorite.HAUTE, 9L, null);
+
+        assertThrows(IllegalArgumentException.class, () -> service.creer(dto));
+
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void creer_descriptionVide_lanceIllegalArgumentEtNeSauvegardePas() {
+        IncidentDto dto = new IncidentDto("   ", Priorite.HAUTE, 9L, null);
+
+        assertThrows(IllegalArgumentException.class, () -> service.creer(dto));
+
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void creer_prioriteNull_lanceIllegalArgumentEtNeSauvegardePas() {
+        IncidentDto dto = new IncidentDto("Écran noir", null, 9L, null);
+
+        assertThrows(IllegalArgumentException.class, () -> service.creer(dto));
+
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void modifier_incidentInexistant_lanceRessourceIntrouvableException() {
+        when(repository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(RessourceIntrouvableException.class,
+                () -> service.modifier(99L, new IncidentDto("Texte", Priorite.BASSE, 9L, null)));
+
+        verify(repository, never()).save(any());
     }
 
 }

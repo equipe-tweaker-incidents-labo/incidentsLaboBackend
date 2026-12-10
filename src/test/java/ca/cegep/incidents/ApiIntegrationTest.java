@@ -171,7 +171,7 @@ class ApiIntegrationTest {
     void assignerTechnicien_incidentInexistant_retourne404() throws Exception {
         HttpResponse<String> reponse = envoyer("PATCH", "/api/incidents/999999/assigner",
                 "{\"technicien\":\"Will\"}");
-    
+
         assertEquals(404, reponse.statusCode());
     }
 
@@ -184,5 +184,34 @@ class ApiIntegrationTest {
 
         assertEquals(200, reponse.statusCode());
         assertTrue(reponse.body().contains("\"delaiCibleHeures\":4"));
+    }
+
+    @Test
+    void modifierIncident_valide_retourne200() throws Exception {
+        long id = creerIncident();
+
+        HttpResponse<String> reponse = envoyer("PUT", "/api/incidents/" + id,
+                "{\"description\":\"Clavier cassé\",\"priorite\":\"BASSE\",\"posteId\":2}");
+
+        assertEquals(200, reponse.statusCode());
+        assertTrue(reponse.body().contains("Clavier cassé"));
+    }
+
+    @Test
+    void modifierIncident_posteInexistant_retourne404() throws Exception {
+        long id = creerIncident();
+
+        HttpResponse<String> reponse = envoyer("PUT", "/api/incidents/" + id,
+            "{\"description\":\"Clavier cassé\",\"priorite\":\"BASSE\",\"posteId\":999999}");
+
+        assertEquals(404, reponse.statusCode());
+    }
+
+    @Test
+    void modifierIncident_inexistant_retourne404() throws Exception {
+        HttpResponse<String> reponse = envoyer("PUT", "/api/incidents/999999",
+                "{\"description\":\"Clavier cassé\",\"priorite\":\"BASSE\",\"posteId\":1}");
+
+        assertEquals(404, reponse.statusCode());
     }
 }
