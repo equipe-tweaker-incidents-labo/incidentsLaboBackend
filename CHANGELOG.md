@@ -21,6 +21,7 @@ et le projet respecte le [versionnement sémantique](https://semver.org/lang/fr/
 ### Ajouté
 - Pipeline CI : build, tests, couverture JaCoCo et analyse SonarCloud
 - Image Docker et scan Trivy avec release sur Github automatique sur tag et publication GHCR
+- Ajout Commentaire, test
 
 ### Modifié
 - Primitive Obsession et Magic Numbers : statut et priorité deviennent des enums (`Statut`, `Priorite`)
@@ -32,7 +33,7 @@ et le projet respecte le [versionnement sémantique](https://semver.org/lang/fr/
 - Création ou modification d'un incident sur un poste inexistant (404 au lieu d'accepter)
 - Transitions de statut interdites (ex. FERME vers OUVERT) refusées avec un 409
 - Assigner un technicien à un incident RESOLU ou FERME ne change plus son statut
-- Nom du technicien mal formaté (« jean-luc  TREMBLAY » donne maintenant « Jean-Luc Tremblay »)
+- Nom du technicien mal formaté (« jean-luc  TREMBLAY » donne maintenant « Jean-luc Tremblay »)
 - `posteId` absent : erreur 400 au lieu d'une erreur 500
 - Suppression d'un poste ou d'un local ayant des dépendances refusée (plus d'incidents orphelins)
 
