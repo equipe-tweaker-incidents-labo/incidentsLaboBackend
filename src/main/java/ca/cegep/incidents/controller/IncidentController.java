@@ -9,6 +9,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import ca.cegep.incidents.dto.*;
+import ca.cegep.incidents.service.ExportCsvService;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 
 import java.util.List;
 import java.util.Map;
@@ -20,8 +23,11 @@ public class IncidentController {
 
     private final IncidentService service;
 
-    public IncidentController(IncidentService service) {
+    private final ExportCsvService exportCsvService;
+
+    public IncidentController(IncidentService service, ExportCsvService exportCsvService) 1{
         this.service = service;
+        this.exportCsvService = exportCsvService;
     }
 
     @GetMapping
@@ -71,6 +77,18 @@ public class IncidentController {
     public ResponseEntity<List<ChangementStatut>> obtenirHistorique(@PathVariable Long id) {
         return ResponseEntity.ok(service.historique(id));
     }
+
+    @GetMapping(value = "/export", produces = "text/csv; charset=UTF-8")
+    public ResponseEntity<byte[]> exporterCsv() {
+        byte[] contenu = exportCsvService.genererCsvOctets();
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.set(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"incidents.csv\"");
+        headers.setContentType(MediaType.parseMediaType("text/csv; charset=UTF-8"));
+        headers.setContentLength(contenu.length);
+
+    return new ResponseEntity<>(contenu, headers, HttpStatus.OK);
+}
 
     /**
      * Convertit le texte reçu en enum. Une valeur absente reste {@code null} (le service répond
