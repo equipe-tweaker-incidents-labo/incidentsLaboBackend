@@ -6,6 +6,16 @@ et le projet respecte le [versionnement sémantique](https://semver.org/lang/fr/
 
 ## [Non publié]
 
+### Ajouté
+- Methode rechercher() dans `IncidentService`
+- Test de la recherche dans `IncidentServiceTest`
+
+### Modifié
+- lister() de `IncidentController` peut maintenant prendre des criteres de recherches non obligatoire.
+
+### Corrigé
+- Suppression d'import inutile
+
 ## [1.0.0] - 2026-12-10
 
 ### Ajouté
