@@ -214,4 +214,51 @@ class ApiIntegrationTest {
 
         assertEquals(404, reponse.statusCode());
     }
+
+    @Test
+    void ajouterCommentaire_retourne201_puisLeListe() throws Exception {
+        long id = creerIncident();
+
+        HttpResponse<String> ajout = envoyer("POST", "/api/incidents/" + id + "/commentaires",
+                "{\"auteur\":\"Alex\",\"contenu\":\"Câble remplacé\"}");
+        HttpResponse<String> liste = envoyer("GET", "/api/incidents/" + id + "/commentaires", null);
+
+        assertEquals(201, ajout.statusCode());
+        assertEquals(200, liste.statusCode());
+        assertTrue(liste.body().contains("Câble remplacé"));
+        assertTrue(liste.body().contains("Alex"));
+    }
+
+    @Test
+    void ajouterCommentaire_incidentInexistant_retourne404() throws Exception {
+        HttpResponse<String> reponse = envoyer("POST", "/api/incidents/999999/commentaires",
+                "{\"auteur\":\"Will\",\"contenu\":\"Texte\"}");
+
+        assertEquals(404, reponse.statusCode());
+    }
+
+    @Test
+    void listerCommentaires_incidentInexistant_retourne404() throws Exception {
+        assertEquals(404, envoyer("GET", "/api/incidents/999999/commentaires", null).statusCode());
+    }
+
+    @Test
+    void ajouterCommentaire_auteurVide_retourne400() throws Exception {
+        long id = creerIncident();
+
+        HttpResponse<String> reponse = envoyer("POST", "/api/incidents/" + id + "/commentaires",
+            "{\"auteur\":\"  \",\"contenu\":\"Texte\"}");
+
+        assertEquals(400, reponse.statusCode());
+    }
+
+    @Test
+    void ajouterCommentaire_contenuVide_retourne400() throws Exception {
+        long id = creerIncident();
+
+        HttpResponse<String> reponse = envoyer("POST", "/api/incidents/" + id + "/commentaires",
+            "{\"auteur\":\"Angel\",\"contenu\":\"\"}");
+
+        assertEquals(400, reponse.statusCode());
+    }
 }
