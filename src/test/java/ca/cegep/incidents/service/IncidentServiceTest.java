@@ -404,4 +404,60 @@ class IncidentServiceTest {
         verify(changementStatutRepository, never()).findByIncidentidOrderByDateChangementAsc(any());
     }
 
+    @Test
+    void changerStatut_statutNull_lanceIllegalArgumentEtNeSauvegardePas() {
+        Incident incident = new Incident(7L, "Souris", Priorite.BASSE, Statut.OUVERT, 9L, LocalDateTime.now(), null);
+        when(repository.findById(7L)).thenReturn(Optional.of(incident));
+
+        assertThrows(IllegalArgumentException.class, () -> service.changerStatut(7L, new StatutDto(null)));
+
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void changerStatut_transitionInterdite_messageIndiqueLaTransition() {
+        Incident incident = new Incident(8L, "Souris", Priorite.BASSE, Statut.OUVERT, 9L, LocalDateTime.now(), null);
+        when(repository.findById(8L)).thenReturn(Optional.of(incident));
+
+        IllegalStateException ex = assertThrows(IllegalStateException.class,
+                () -> service.changerStatut(8L, new StatutDto(Statut.RESOLU)));
+
+        assertEquals("Transition interdite : OUVERT vers RESOLU", ex.getMessage());
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void assignerTechnicien_incidentEnCours_nAjoutePasDHistorique() {
+        Incident incident = new Incident(10L, "Écran", Priorite.HAUTE, Statut.EN_COURS, 9L, LocalDateTime.now(), "Will");
+        when(repository.findById(10L)).thenReturn(Optional.of(incident));
+        when(repository.save(any(Incident.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Incident result = service.assignerTechnicien(10L, new TechnicienDto("alex"));
+
+        assertEquals(Statut.EN_COURS, result.getStatut());
+        verifyNoInteractions(changementStatutRepository);
+    }
+
+    @Test
+    void creer_avecTechnicien_formateLeNom() {
+        when(posteRepository.findById(9L)).thenReturn(Optional.of(poste));
+        when(repository.save(any(Incident.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Incident result = service.creer(new IncidentDto("Écran noir", Priorite.HAUTE, 9L, "  jEAN   tremblay "));
+
+        assertEquals("Jean Tremblay", result.getTechnicienAssigne());
+    }
+
+    @Test
+    void modifier_technicienVide_estRetire() {
+        Incident incident = new Incident(11L, "Souris", Priorite.BASSE, Statut.ASSIGNE, 9L, LocalDateTime.now(), "Will");
+        when(repository.findById(11L)).thenReturn(Optional.of(incident));
+        when(posteRepository.findById(9L)).thenReturn(Optional.of(poste));
+        when(repository.save(any(Incident.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Incident result = service.modifier(11L, new IncidentDto("Souris", Priorite.BASSE, 9L, "   "));
+
+        assertNull(result.getTechnicienAssigne());
+    }
+
 }

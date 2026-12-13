@@ -13,7 +13,7 @@ public class NomTechnicien {
         }
         String nettoye = brut.trim();
 
-        return Arrays.stream(nettoye.trim().split("\\s+"))
+        return Arrays.stream(nettoye.split("\\s+"))
         .map(NomTechnicien::capitaliser)
         .collect(Collectors.joining(" "));
     }

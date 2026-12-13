@@ -43,6 +43,10 @@ public class PosteService {
         if (posteDto.numero() == null || posteDto.numero().isBlank()) {
             throw new IllegalArgumentException("Le numéro du poste est obligatoire");
         }
+        if (posteDto.localId() == null) {
+            throw new IllegalArgumentException("Le localId est obligatoire");
+        }
+        verifierEtat(posteDto);
         localRepository.findById(posteDto.localId()).orElseThrow(() -> new RessourceIntrouvableException("Local", posteDto.localId()));
         Poste poste = new Poste(null, posteDto.numero(), posteDto.etat(), posteDto.localId());
         return repository.save(poste);
@@ -50,8 +54,15 @@ public class PosteService {
 
     public Poste changerEtat(Long id, PosteDto posteDto) {
         Poste poste = trouver(id);
+        verifierEtat(posteDto);
         poste.setEtat(posteDto.etat());
         return repository.save(poste);
+    }
+
+    private void verifierEtat(PosteDto posteDto) {
+        if (posteDto.etat() == null) {
+            throw new IllegalArgumentException("L'état du poste est obligatoire");
+        }
     }
 
     public void supprimer(Long id) {

@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import ca.cegep.incidents.dto.PosteDto;
@@ -122,6 +123,33 @@ class PosteServiceTest {
 
         assertThrows(RessourceIntrouvableException.class,
                 () -> service.creer(dto("Poste 7", EtatPoste.FONCTIONNEL, 99L)));
+
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void creer_localIdNull_lanceIllegalArgumentEtNeSauvegardePas() {
+        assertThrows(IllegalArgumentException.class,
+                () -> service.creer(dto("Poste 7", EtatPoste.FONCTIONNEL, null)));
+
+        verifyNoInteractions(localRepository);
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void creer_etatNull_lanceIllegalArgumentEtNeSauvegardePas() {
+        assertThrows(IllegalArgumentException.class,
+                () -> service.creer(dto("Poste 7", null, 1L)));
+
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void changerEtat_etatNull_lanceIllegalArgumentEtNeSauvegardePas() {
+        when(repository.findById(1L)).thenReturn(Optional.of(poste));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> service.changerEtat(1L, dto(null, null, null)));
 
         verify(repository, never()).save(any());
     }

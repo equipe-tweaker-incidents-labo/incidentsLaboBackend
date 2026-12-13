@@ -60,8 +60,8 @@ public class IncidentService {
 
         Incident incident = new Incident(null, incidentDto.description(), incidentDto.priorite(), Statut.OUVERT,
                 incidentDto.posteId(),
-                maintenant, 
-                incidentDto.technicienAssigne());
+                maintenant,
+                formaterTechnicienSiPresent(incidentDto.technicienAssigne()));
 
         Incident sauvegarde = repository.save(incident);
         changementStatutRepository.save(new ChangementStatut(
@@ -78,14 +78,14 @@ public class IncidentService {
     public Incident modifier(Long id, IncidentDto incidentDto) {
         Incident incident = trouver(id);
         if (incident.getStatut() == Statut.FERME) {
-            throw new IllegalStateException("Un incident fermer ne peut pas être modifier.");
+            throw new IllegalStateException("Un incident fermé ne peut pas être modifié.");
         }
         validationDesChamps(incidentDto);
         verifierPosteExiste(incidentDto);
         incident.setDescription(incidentDto.description());
         incident.setPriorite(incidentDto.priorite());
         incident.setPosteId(incidentDto.posteId());
-        incident.setTechnicienAssigne(incidentDto.technicienAssigne());
+        incident.setTechnicienAssigne(formaterTechnicienSiPresent(incidentDto.technicienAssigne()));
 
         return repository.save(incident);
     }
@@ -101,11 +101,14 @@ public class IncidentService {
         Statut ancienStatut = incident.getStatut();
         Statut nouveauStatut = statutDto.nouveauStatut();
 
-        if (!incident.getStatut().peutPasserA(statutDto.nouveauStatut())) {
-            throw new IllegalStateException("Un incident fermé ne peut pas avoir son statut modifié");
+        if (nouveauStatut == null) {
+            throw new IllegalArgumentException("Le nouveau statut est obligatoire");
+        }
+        if (!ancienStatut.peutPasserA(nouveauStatut)) {
+            throw new IllegalStateException("Transition interdite : " + ancienStatut + " vers " + nouveauStatut);
         }
 
-        incident.setStatut(statutDto.nouveauStatut());
+        incident.setStatut(nouveauStatut);
         LocalDateTime maintenant = LocalDateTime.now(clock);
         Incident save = repository.save(incident);
         
@@ -125,19 +128,29 @@ public class IncidentService {
 
         passerAAssigneSiOuvert(incident);
 
-        LOG.info("Technicien " + incident.getTechnicienAssigne() + " assigné à l'incident #" + incident.getId());
-        
+        LOG.info("Technicien {} assigné à l'incident #{}", incident.getTechnicienAssigne(), incident.getId());
+
 
         Incident sauvegarde = repository.save(incident);
+        // Historique seulement si le statut a vraiment changé (OUVERT -> ASSIGNE)
+        if (ancienStatut != sauvegarde.getStatut()) {
             changementStatutRepository.save(
                     new ChangementStatut(null, sauvegarde.getId(), ancienStatut, Statut.ASSIGNE, LocalDateTime.now(clock))
             );
+        }
         return sauvegarde;
     }
 
     public List<ChangementStatut> historique(Long id) {
         trouver(id);
         return changementStatutRepository.findByIncidentidOrderByDateChangementAsc(id);
+    }
+
+    private String formaterTechnicienSiPresent(String technicien) {
+        if (technicien == null || technicien.isBlank()) {
+            return null;
+        }
+        return NomTechnicien.formater(technicien);
     }
 
     private void passerAAssigneSiOuvert(Incident incident) {
