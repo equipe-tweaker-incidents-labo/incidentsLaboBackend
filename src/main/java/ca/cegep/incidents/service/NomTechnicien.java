@@ -1,7 +1,6 @@
 package ca.cegep.incidents.service;
 
 import java.util.Arrays;
-import java.util.Locale;
 import java.util.stream.Collectors;
 
 public class NomTechnicien {
@@ -14,7 +13,7 @@ public class NomTechnicien {
         }
         String nettoye = brut.trim();
 
-        return Arrays.stream(nettoye.trim().split("\\s+"))
+        return Arrays.stream(nettoye.split("\\s+"))
         .map(NomTechnicien::capitaliser)
         .collect(Collectors.joining(" "));
     }
