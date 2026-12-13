@@ -4,17 +4,27 @@ Toutes les modifications notables de ce projet sont documentées ici.
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 et le projet respecte le [versionnement sémantique](https://semver.org/lang/fr/).
 
-## [Non publié]
+## [1.1.0] - 2026-12-13
 
 ### Ajouté
-- Methode rechercher() dans `IncidentService`
-- Test de la recherche dans `IncidentServiceTest`
-- Ajout Commentaire, test
+- Historique des changements de statut, avec la date et l'heure de chaque transition (`GET /api/incidents/{id}/historique`)
+- Recherche et filtrage des incidents par local, statut, priorité et plage de dates (`GET /api/incidents?localId=&statut=&priorite=&dateDebut=&dateFin=`)
 - Statistiques par local : nombre d'incidents ouverts, temps moyen de résolution (en heures) et poste le plus signalé (`GET /api/statistiques/locaux` et `GET /api/statistiques/locaux/{id}`)
+- Commentaires horodatés sur un incident (`GET` et `POST /api/incidents/{id}/commentaires`)
+- Manifestes Kubernetes (Deployment, Service, ConfigMap, Secret, Ingress) et chart Helm
+- Déploiement automatique sur AKS avec Helm quand on pousse sur `main`
+
 ### Modifié
-- lister() de `IncidentController` peut maintenant prendre des criteres de recherches non obligatoire.
+- `lister()` de `IncidentController` accepte maintenant des critères de recherche optionnels, sans paramètre la réponse est la même qu'avant
 
 ### Corrigé
+- Changement de statut sans `nouveauStatut` : erreur 400 au lieu de 409
+- Le message d'une transition refusée indique la vraie transition (ex. `Transition interdite : OUVERT vers RESOLU`) au lieu de toujours dire que l'incident est fermé
+- Le nom du technicien est aussi formaté à la création et à la modification d'un incident
+- Assigner un technicien à un incident déjà en cours n'ajoute plus de fausse ligne dans l'historique
+- Création d'un poste sans `localId` : erreur 400 au lieu de 404
+- Création d'un poste ou changement d'état sans `etat` : refusé avec une erreur 400
+- Temps moyen de résolution des statistiques calculé correctement avec le fuseau horaire
 - Suppression d'import inutile
 
 ## [1.0.0] - 2026-12-10
