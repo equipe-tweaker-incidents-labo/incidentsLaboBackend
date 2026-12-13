@@ -2,6 +2,7 @@ package ca.cegep.incidents.service;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -79,7 +80,7 @@ public class StatistiquesService {
 
         return incidents.stream()
                 .filter(incident -> incident.getDateSignalement() != null && fermetures.containsKey(incident.getId()))
-                .mapToLong(incident -> Duration.between(incident.getDateSignalement(), fermetures.get(incident.getId()))
+                .mapToLong(incident -> Duration.between(incident.getDateSignalement().atZone(ZoneId.systemDefault()), fermetures.get(incident.getId()).atZone(ZoneId.systemDefault()))
                         .toMinutes())
                 .average().orElse(0.0) / 60.0;
     }
