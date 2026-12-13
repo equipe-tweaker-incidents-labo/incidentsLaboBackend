@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: incidents-backend-config
+data:
+  SERVER_PORT: {{ .Values.config.serverPort | quote }}
+  SPRING_PROFILES_ACTIVE: {{ .Values.config.springProfile | quote }}
