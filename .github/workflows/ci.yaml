@@ -152,3 +152,41 @@ jobs:
           name: ${{ github.ref_name }}
           body_path: CHANGELOG.md
           files: target/*.jar
+
+  deploy:
+    name: Déploiement AKS (Helm)
+    needs: docker
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Connexion à Azure (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Viser le cluster AKS de l'équipe
+        uses: azure/aks-set-context@v4
+        with:
+          resource-group: rg-6245166-aci
+          cluster-name: aks-incidents
+
+      - name: Se placer dans le bon namespace
+        run: kubectl config set-context --current --namespace=equipe07
+
+      - name: Déployer la nouvelle image avec Helm
+        run: |
+          helm upgrade --install incidents-backend ./helm/incidents-backend \
+            -n equipe07 --create-namespace \
+            --set image.tag=sha-${{ github.sha }} \
+            --atomic
+
+      - name: Confirmer que le rollout a réussi
+        run: kubectl rollout status deployment/incidents-backend -n equipe07
+
